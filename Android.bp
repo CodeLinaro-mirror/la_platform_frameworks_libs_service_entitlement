@@ -25,7 +25,7 @@ java_defaults {
         "error_prone_annotations",
     ],
     plugins: ["auto_value_plugin"],
-    sdk_version: "system_current",
+    sdk_version: "system_35",
     min_sdk_version: "29",
     errorprone: {
         extra_check_modules: ["//external/nullaway:nullaway_plugin"],
@@ -49,12 +49,12 @@ java_library {
         "java/com/android/libraries/entitlement/http/*.java",
     ],
     static_libs: [
-        "guava",
         "service-entitlement-data",
     ],
     apex_available: [
         "//apex_available:platform",
         "com.android.wifi",
+        "com.android.telephonycore",
     ],
 }
 
@@ -68,6 +68,7 @@ java_library {
     apex_available: [
         "//apex_available:platform",
         "com.android.wifi",
+        "com.android.telephonycore",
     ],
 }
 
@@ -84,7 +85,6 @@ java_library {
         "java/com/android/libraries/entitlement/Ts43Operation.java",
     ],
     static_libs: [
-        "guava",
         "service-entitlement-data",
         "service-entitlement-impl",
 
@@ -92,10 +92,8 @@ java_library {
     apex_available: [
         "//apex_available:platform",
         "com.android.wifi",
+        "com.android.telephonycore",
     ],
-    lint: {
-        baseline_filename: "lint-baseline.xml",
-    },
 }
 
 java_library {
@@ -112,11 +110,9 @@ java_library {
         "java/com/android/libraries/entitlement/odsa/*.java",
         "java/com/android/libraries/entitlement/utils/*.java",
     ],
-    static_libs: [
-        "guava",
-    ],
     apex_available: [
         "//apex_available:platform",
         "com.android.wifi",
+        "com.android.telephonycore",
     ],
 }

@@ -67,6 +67,8 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
+import java.util.Collections;
+
 @RunWith(AndroidJUnit4.class)
 public class EapAkaApiTest {
     private static final String TEST_URL = "https://test.url/test-path";
@@ -175,7 +177,8 @@ public class EapAkaApiTest {
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getValue().network()).isEqualTo(mMockNetwork);
         assertThat(mHttpRequestCaptor.getValue().requestMethod()).isEqualTo(RequestMethod.GET);
-        assertThat(mHttpRequestCaptor.getValue().requestProperties()).containsEntry("Key", "Value");
+        assertThat(mHttpRequestCaptor.getValue().requestProperties()).containsEntry(
+                "Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -208,7 +211,8 @@ public class EapAkaApiTest {
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getValue().network()).isEqualTo(mMockNetwork);
         assertThat(mHttpRequestCaptor.getValue().requestMethod()).isEqualTo(RequestMethod.POST);
-        assertThat(mHttpRequestCaptor.getValue().requestProperties()).containsEntry("Key", "Value");
+        assertThat(mHttpRequestCaptor.getValue().requestProperties()).containsEntry(
+                "Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -253,20 +257,19 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(0)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(
                 mHttpRequestCaptor
                         .getAllValues()
                         .get(1)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(0).url())
                 .contains("EAP_ID=0234107813240779%40nai.epc.mnc010.mcc234.3gppnetwork.org");
         // Verify that the 2nd request has cookies set by the 1st response
-        assertThat(mHttpRequestCaptor.getAllValues().get(1).requestProperties())
-                .containsAtLeast(
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE,
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE_1);
+        assertThat(mHttpRequestCaptor.getAllValues().get(1)
+                .requestProperties().get(HTTP_HEADER_COOKIE))
+                .containsAtLeast(COOKIE_VALUE, COOKIE_VALUE_1);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).network()).isNull();
@@ -342,16 +345,15 @@ public class EapAkaApiTest {
         assertThat(mHttpRequestCaptor.getAllValues().get(1).requestMethod())
                 .isEqualTo(RequestMethod.POST);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).requestProperties())
-                .containsEntry("Key", "Value");
+                .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(1).requestProperties())
-                .containsEntry("Key", "Value");
+                .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(0).url())
                 .contains("EAP_ID=0234107813240779%40wlan.mnc010.mcc234.3gppnetwork.org");
         // Verify that the 2nd request has cookies set by the 1st response
-        assertThat(mHttpRequestCaptor.getAllValues().get(1).requestProperties())
-                .containsAtLeast(
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE,
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE_1);
+        assertThat(mHttpRequestCaptor.getAllValues()
+                .get(1).requestProperties().get(HTTP_HEADER_COOKIE))
+                .containsAtLeast(COOKIE_VALUE, COOKIE_VALUE_1);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).network()).isNull();
@@ -403,20 +405,19 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(0)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(
                 mHttpRequestCaptor
                         .getAllValues()
                         .get(1)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(0).postData().getString("EAP_ID"))
                 .isEqualTo("0234107813240779@nai.epc.mnc010.mcc234.3gppnetwork.org");
         // Verify that the 2nd request has cookies set by the 1st response
-        assertThat(mHttpRequestCaptor.getAllValues().get(1).requestProperties())
-                .containsAtLeast(
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE,
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE_1);
+        assertThat(mHttpRequestCaptor.getAllValues()
+                .get(1).requestProperties().get(HTTP_HEADER_COOKIE))
+                .containsAtLeast(COOKIE_VALUE, COOKIE_VALUE_1);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).network()).isNull();
@@ -469,16 +470,15 @@ public class EapAkaApiTest {
         assertThat(mHttpRequestCaptor.getAllValues().get(1).requestMethod())
                 .isEqualTo(RequestMethod.POST);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).requestProperties())
-                .containsEntry("Key", "Value");
+                .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(1).requestProperties())
-                .containsEntry("Key", "Value");
+                .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(0).postData().getString("EAP_ID"))
                 .isEqualTo("0234107813240779@wlan.mnc010.mcc234.3gppnetwork.org");
         // Verify that the 2nd request has cookies set by the 1st response
-        assertThat(mHttpRequestCaptor.getAllValues().get(1).requestProperties())
-                .containsAtLeast(
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE,
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE_1);
+        assertThat(mHttpRequestCaptor.getAllValues()
+                .get(1).requestProperties().get(HTTP_HEADER_COOKIE))
+                .containsAtLeast(COOKIE_VALUE, COOKIE_VALUE_1);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).network()).isNull();
@@ -486,6 +486,78 @@ public class EapAkaApiTest {
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(1).network()).isNull();
     }
+
+    @Test
+    public void queryEntitlementStatus_noAuthenticationToken_preflattenCookies()
+            throws Exception {
+        when(mMockTelephonyManagerForSubId.getIccAuthentication(
+                        TelephonyManager.APPTYPE_USIM,
+                        TelephonyManager.AUTHTYPE_EAP_AKA,
+                        EAP_AKA_SECURITY_CONTEXT_REQUEST_EXPECTED))
+                .thenReturn(EAP_AKA_SECURITY_CONTEXT_RESPONSE_SUCCESS);
+        HttpResponse eapChallengeResponse =
+                HttpResponse.builder()
+                        .setContentType(ContentType.JSON)
+                        .setBody(EAP_AKA_CHALLENGE)
+                        .setCookies(ImmutableList.of(COOKIE_VALUE, COOKIE_VALUE_1))
+                        .build();
+        HttpResponse xmlResponse =
+                HttpResponse.builder()
+                        .setContentType(ContentType.XML)
+                        .setBody(RESPONSE_XML)
+                        .build();
+        when(mMockHttpClient.request(any()))
+                .thenReturn(eapChallengeResponse)
+                .thenReturn(xmlResponse);
+        CarrierConfig carrierConfig =
+                CarrierConfig.builder()
+                        .setServerUrl(TEST_URL)
+                        .setPreflattenCookies(true)
+                        .build();
+        ServiceEntitlementRequest request = ServiceEntitlementRequest.builder().build();
+
+        HttpResponse response =
+                mEapAkaApi.queryEntitlementStatus(
+                        ImmutableList.of(ServiceEntitlement.APP_VOWIFI),
+                        carrierConfig,
+                        request,
+                        ImmutableMap.of("Key", "Value"));
+
+        assertThat(response).isEqualTo(xmlResponse);
+        verify(mMockHttpClient, times(2)).request(mHttpRequestCaptor.capture());
+        assertThat(mHttpRequestCaptor.getAllValues().get(0).requestMethod())
+                .isEqualTo(RequestMethod.GET);
+        assertThat(mHttpRequestCaptor.getAllValues().get(1).requestMethod())
+                .isEqualTo(RequestMethod.POST);
+        assertThat(
+                mHttpRequestCaptor
+                        .getAllValues()
+                        .get(0)
+                        .requestProperties())
+                        .containsEntry("Key", Collections.singletonList("Value"));
+        assertThat(
+                mHttpRequestCaptor
+                        .getAllValues()
+                        .get(1)
+                        .requestProperties())
+                        .containsEntry("Key", Collections.singletonList("Value"));
+        assertThat(mHttpRequestCaptor.getAllValues().get(0).url())
+                .contains("EAP_ID=0234107813240779%40nai.epc.mnc010.mcc234.3gppnetwork.org");
+        // Verify that the 2nd request has cookies set by the 1st response
+        assertThat(mHttpRequestCaptor
+                .getAllValues()
+                .get(1)
+                .requestProperties()
+                .get(HTTP_HEADER_COOKIE))
+                    .contains(COOKIE_VALUE + "; " + COOKIE_VALUE_1);
+        assertThat(mHttpRequestCaptor.getAllValues().get(0).timeoutInSec())
+                .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
+        assertThat(mHttpRequestCaptor.getAllValues().get(0).network()).isNull();
+        assertThat(mHttpRequestCaptor.getAllValues().get(1).timeoutInSec())
+                .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
+        assertThat(mHttpRequestCaptor.getAllValues().get(1).network()).isNull();
+    }
+
 
     @Test
     public void queryEntitlementStatus_noAuthenticationToken_invalidChallenge() throws Exception {
@@ -565,10 +637,9 @@ public class EapAkaApiTest {
         assertThat(response).isEqualTo(xmlResponse);
         // Verify that the subsequent requests have cookies set by the 1st response
         verify(mMockHttpClient, times(3)).request(mHttpRequestCaptor.capture());
-        assertThat(mHttpRequestCaptor.getAllValues().get(1).requestProperties())
-                .containsAtLeast(
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE,
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE_1);
+        assertThat(mHttpRequestCaptor.getAllValues()
+                .get(1).requestProperties().get(HTTP_HEADER_COOKIE))
+                .containsAtLeast(COOKIE_VALUE, COOKIE_VALUE_1);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).network()).isNull();
@@ -577,7 +648,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(0)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(1).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(1).network()).isNull();
@@ -586,7 +657,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(1)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(2).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(2).network()).isNull();
@@ -595,7 +666,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(2)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -634,10 +705,9 @@ public class EapAkaApiTest {
         assertThat(response).isEqualTo(xmlResponse);
         // Verify that the subsequent requests have cookies set by the 1st response
         verify(mMockHttpClient, times(4)).request(mHttpRequestCaptor.capture());
-        assertThat(mHttpRequestCaptor.getAllValues().get(1).requestProperties())
-                .containsAtLeast(
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE,
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE_1);
+        assertThat(mHttpRequestCaptor.getAllValues()
+                .get(1).requestProperties().get(HTTP_HEADER_COOKIE))
+                .containsAtLeast(COOKIE_VALUE, COOKIE_VALUE_1);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).network()).isNull();
@@ -646,7 +716,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(0)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(1).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(1).network()).isNull();
@@ -655,7 +725,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(1)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(2).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(2).network()).isNull();
@@ -664,7 +734,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(2)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(3).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(3).network()).isNull();
@@ -673,7 +743,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(3)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -739,7 +809,8 @@ public class EapAkaApiTest {
         assertThat(mHttpRequestCaptor.getValue().url()).contains(ServiceEntitlement.APP_VOLTE);
         assertThat(mHttpRequestCaptor.getValue().timeoutInSec()).isEqualTo(70);
         assertThat(mHttpRequestCaptor.getValue().network()).isNull();
-        assertThat(mHttpRequestCaptor.getValue().requestProperties()).containsEntry("Key", "Value");
+        assertThat(mHttpRequestCaptor.getValue().requestProperties()).containsEntry(
+                "Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -807,13 +878,13 @@ public class EapAkaApiTest {
         // Verify that the 2nd/3rd request has cookie set by the 1st/2nd response
         verify(mMockHttpClient, times(3)).request(mHttpRequestCaptor.capture());
         assertThat(mHttpRequestCaptor.getAllValues().get(1).requestProperties())
-                .containsEntry(HTTP_HEADER_COOKIE, COOKIE_VALUE);
+                .containsEntry(HTTP_HEADER_COOKIE, Collections.singletonList(COOKIE_VALUE));
         assertThat(mHttpRequestCaptor.getAllValues().get(1).requestProperties())
-                .containsEntry("Key", "Value");
+                .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(2).requestProperties())
-                .containsEntry(HTTP_HEADER_COOKIE, COOKIE_VALUE);
+                .containsEntry(HTTP_HEADER_COOKIE, Collections.singletonList(COOKIE_VALUE));
         assertThat(mHttpRequestCaptor.getAllValues().get(2).requestProperties())
-                .containsEntry("Key", "Value");
+                .containsEntry("Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -935,10 +1006,9 @@ public class EapAkaApiTest {
         assertThat(response).isEqualTo(xmlResponse);
         // Verify that the 2nd request has cookies set by the 1st response
         verify(mMockHttpClient, times(2)).request(mHttpRequestCaptor.capture());
-        assertThat(mHttpRequestCaptor.getAllValues().get(1).requestProperties())
-                .containsAtLeast(
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE,
-                        HTTP_HEADER_COOKIE, COOKIE_VALUE_1);
+        assertThat(mHttpRequestCaptor.getAllValues()
+                .get(1).requestProperties().get(HTTP_HEADER_COOKIE))
+                .containsAtLeast(COOKIE_VALUE, COOKIE_VALUE_1);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).network()).isNull();
@@ -947,7 +1017,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(0)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(1).timeoutInSec())
                 .isEqualTo(CarrierConfig.DEFAULT_TIMEOUT_IN_SEC);
         assertThat(mHttpRequestCaptor.getAllValues().get(1).network()).isNull();
@@ -956,7 +1026,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(1)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         verify(mMockTelephonyManagerForSubId, times(0))
                 .getIccAuthentication(anyInt(), anyInt(), any());
         assertThat(
@@ -1009,7 +1079,8 @@ public class EapAkaApiTest {
         verify(mMockHttpClient).request(mHttpRequestCaptor.capture());
         assertThat(mHttpRequestCaptor.getValue().requestProperties().get(HttpHeaders.ACCEPT))
                 .containsExactly(ServiceEntitlementRequest.ACCEPT_CONTENT_TYPE_JSON_AND_XML);
-        assertThat(mHttpRequestCaptor.getValue().requestProperties()).containsEntry("Key", "Value");
+        assertThat(mHttpRequestCaptor.getValue().requestProperties()).containsEntry(
+                "Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -1264,7 +1335,7 @@ public class EapAkaApiTest {
                 HttpResponse.builder()
                         .setContentType(ContentType.JSON)
                         .setBody(EAP_AKA_CHALLENGE)
-                        .setCookies(ImmutableList.of(COOKIE_VALUE))
+                        .setCookies(ImmutableList.of(COOKIE_VALUE, COOKIE_VALUE_1))
                         .build();
         HttpResponse xmlResponse =
                 HttpResponse.builder()
@@ -1295,7 +1366,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(0)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(1).requestMethod())
                 .isEqualTo(RequestMethod.POST);
         assertThat(
@@ -1303,8 +1374,79 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(1)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
+        assertThat(
+                mHttpRequestCaptor
+                        .getAllValues()
+                        .get(1)
+                        .requestProperties().get(HTTP_HEADER_COOKIE))
+                        .containsAtLeast(COOKIE_VALUE, COOKIE_VALUE_1);
     }
+
+    @Test
+    public void performEsimOdsaOperation_noAuthenticationToken_preflatten_returnsResult()
+            throws Exception {
+        when(mMockTelephonyManagerForSubId.getIccAuthentication(
+                        TelephonyManager.APPTYPE_USIM,
+                        TelephonyManager.AUTHTYPE_EAP_AKA,
+                        EAP_AKA_SECURITY_CONTEXT_REQUEST_EXPECTED))
+                .thenReturn(EAP_AKA_SECURITY_CONTEXT_RESPONSE_SUCCESS);
+        HttpResponse eapChallengeResponse =
+                HttpResponse.builder()
+                        .setContentType(ContentType.JSON)
+                        .setBody(EAP_AKA_CHALLENGE)
+                        .setCookies(ImmutableList.of(COOKIE_VALUE, COOKIE_VALUE_1))
+                        .build();
+        HttpResponse xmlResponse =
+                HttpResponse.builder()
+                        .setContentType(ContentType.XML)
+                        .setBody(RESPONSE_XML)
+                        .build();
+        when(mMockHttpClient.request(any()))
+                .thenReturn(eapChallengeResponse)
+                .thenReturn(xmlResponse);
+        CarrierConfig carrierConfig = CarrierConfig.builder()
+                .setServerUrl(TEST_URL)
+                .setPreflattenCookies(true)
+                .build();
+        ServiceEntitlementRequest request = ServiceEntitlementRequest.builder().build();
+        EsimOdsaOperation operation = EsimOdsaOperation.builder().build();
+
+        HttpResponse response =
+                mEapAkaApi.performEsimOdsaOperation(
+                        ServiceEntitlement.APP_ODSA_COMPANION,
+                        carrierConfig,
+                        request,
+                        operation,
+                        ImmutableMap.of("Key", "Value"));
+
+        assertThat(response).isEqualTo(xmlResponse);
+        verify(mMockHttpClient, times(2)).request(mHttpRequestCaptor.capture());
+        assertThat(mHttpRequestCaptor.getAllValues().get(0).requestMethod())
+                .isEqualTo(RequestMethod.GET);
+        assertThat(
+                mHttpRequestCaptor
+                        .getAllValues()
+                        .get(0)
+                        .requestProperties())
+                        .containsEntry("Key", Collections.singletonList("Value"));
+        assertThat(mHttpRequestCaptor.getAllValues().get(1).requestMethod())
+                .isEqualTo(RequestMethod.POST);
+        assertThat(
+                mHttpRequestCaptor
+                        .getAllValues()
+                        .get(1)
+                        .requestProperties())
+                        .containsEntry("Key", Collections.singletonList("Value"));
+        assertThat(
+                mHttpRequestCaptor
+                        .getAllValues()
+                        .get(1)
+                        .requestProperties()
+                        .get(HTTP_HEADER_COOKIE))
+                        .contains(COOKIE_VALUE + "; " + COOKIE_VALUE_1);
+    }
+
 
     @Test
     public void performEsimOdsaOperation_noAuthenticationToken_useHttpPost_returnsResult()
@@ -1350,7 +1492,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(0)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(1).requestMethod())
                 .isEqualTo(RequestMethod.POST);
         assertThat(
@@ -1358,7 +1500,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(1)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -1395,7 +1537,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(0)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -1431,7 +1573,7 @@ public class EapAkaApiTest {
         assertThat(response).isEqualTo(xmlResponse);
         verify(mMockHttpClient, times(1)).request(mHttpRequestCaptor.capture());
         assertThat(mHttpRequestCaptor.getAllValues().get(0).requestProperties())
-                .containsEntry("Key", "Value");
+                .containsEntry("Key", Collections.singletonList("Value"));
         assertThat(mHttpRequestCaptor.getAllValues().get(0).postData().getString("ipv4_addr"))
                 .isEqualTo("1.2.3.4");
         assertThat(mHttpRequestCaptor.getAllValues().get(0).postData().getString("ipv6_addr"))
@@ -1470,7 +1612,7 @@ public class EapAkaApiTest {
         assertThat(mHttpRequestCaptor.getAllValues().get(0).requestMethod())
                 .isEqualTo(RequestMethod.POST);
         assertThat(mHttpRequestCaptor.getAllValues().get(0).requestProperties())
-                .containsEntry("Key", "Value");
+                .containsEntry("Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -1545,7 +1687,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(0)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -1576,7 +1718,7 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(0)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
     }
 
     @Test
@@ -1601,6 +1743,6 @@ public class EapAkaApiTest {
                         .getAllValues()
                         .get(0)
                         .requestProperties())
-                        .containsEntry("Key", "Value");
+                        .containsEntry("Key", Collections.singletonList("Value"));
     }
 }

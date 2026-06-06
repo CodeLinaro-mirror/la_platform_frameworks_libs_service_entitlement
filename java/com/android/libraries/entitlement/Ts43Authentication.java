@@ -16,8 +16,9 @@
 
 package com.android.libraries.entitlement;
 
-import static com.google.common.base.Preconditions.checkNotNull;
-import static com.google.common.base.Strings.nullToEmpty;
+import static com.android.libraries.entitlement.utils.StringUtils.nullToEmpty;
+
+import static java.util.Objects.requireNonNull;
 
 import android.content.Context;
 import android.os.Build;
@@ -29,6 +30,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.libraries.entitlement.http.HttpResponse;
@@ -37,9 +39,11 @@ import com.android.libraries.entitlement.utils.Ts43Constants.AppId;
 import com.android.libraries.entitlement.utils.Ts43XmlDoc;
 
 import com.google.auto.value.AutoValue;
-import com.google.common.collect.ImmutableList;
 
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * The class responsible for TS.43 authentication process.
@@ -67,7 +71,8 @@ public class Ts43Authentication {
          * The list of cookies from the {@code Set-Cookie} header of the TS.43 response.
          */
         @NonNull
-        public abstract ImmutableList<String> cookies();
+        @SuppressWarnings("AutoValueImmutableFields")
+        public abstract List<String> cookies();
 
         /**
          * Indicates the validity of the token. Note this value is server dependent. The client is
@@ -86,8 +91,9 @@ public class Ts43Authentication {
          * @return The {@link Ts43AuthToken} object.
          */
         public static Ts43AuthToken create(@NonNull String token,
-                @NonNull ImmutableList<String> cookie, long validity) {
-            return new AutoValue_Ts43Authentication_Ts43AuthToken(token, cookie, validity);
+                @NonNull List<String> cookie, long validity) {
+            return new AutoValue_Ts43Authentication_Ts43AuthToken(
+                    token, Collections.unmodifiableList(new ArrayList<>(cookie)), validity);
         }
     }
 
@@ -129,8 +135,8 @@ public class Ts43Authentication {
      */
     public Ts43Authentication(@NonNull Context context, @NonNull URL entitlementServerAddress,
             @Nullable String entitlementVersion) {
-        mContext = checkNotNull(context);
-        mEntitlementServerAddress = checkNotNull(entitlementServerAddress);
+        mContext = requireNonNull(context);
+        mEntitlementServerAddress = requireNonNull(entitlementServerAddress);
 
         if (entitlementVersion != null) {
             mEntitlementVersion = entitlementVersion;
@@ -166,11 +172,50 @@ public class Ts43Authentication {
      * {@code appId} is {@code null}.
      */
     @NonNull
+    @RequiresApi(Build.VERSION_CODES.Q)
     public Ts43AuthToken getAuthToken(int slotIndex, @NonNull @AppId String appId,
             @Nullable String appName, @Nullable String appVersion,
             @Nullable String acceptContentType)
             throws ServiceEntitlementException {
-        checkNotNull(appId);
+        return getAuthToken(slotIndex, appId, appName, appVersion, acceptContentType, null);
+    }
+
+
+    /**
+     * Get the authentication token for TS.43 operations with EAP-AKA described in TS.43
+     * Service Entitlement Configuration section 2.8.1.
+     *
+     * @param slotIndex The logical SIM slot index involved in ODSA operation.
+     * See {@link SubscriptionInfo#getSubscriptionId()}.
+     *
+     * @param appId Application id. For example, {@link Ts43Constants#APP_VOWIFI} for VoWifi,
+     * {@link Ts43Constants#APP_ODSA_PRIMARY} for ODSA primary device. Refer GSMA to Service
+     * Entitlement Configuration section 2.3.
+     * @param appName The calling client's package name. Used for {@code app_name} in HTTP GET
+     * request in GSMA TS.43 Service Entitlement Configuration section 2.3.
+     * @param appVersion The calling client's version. Used for {@code app_version} in HTTP GET
+     * request in GSMA TS.43 Service Entitlement Configuration section 2.3.
+     * @param acceptContentType The accepted content type of the HTTP response, or {@code null} to
+     *                          use the default.
+     * @param carrierConfig An optional CarrierConfig with configuration options.  Must include
+     *                      the server URL at a minimum.
+     *
+     * @return The authentication token.
+     *
+     * @throws ServiceEntitlementException The exception for error case. If it's an HTTP response
+     * error from the server, the error code can be retrieved by
+     * {@link ServiceEntitlementException#getHttpStatus()}.
+     * @throws IllegalArgumentException when {@code slotIndex} or {@code appId} is invalid.
+     * @throws NullPointerException when {@code context}, {@code entitlementServerAddress}, or
+     * {@code appId} is {@code null}.
+     */
+    @NonNull
+    @RequiresApi(Build.VERSION_CODES.Q)
+    public Ts43AuthToken getAuthToken(int slotIndex, @NonNull @AppId String appId,
+            @Nullable String appName, @Nullable String appVersion,
+            @Nullable String acceptContentType, @Nullable CarrierConfig carrierConfig)
+            throws ServiceEntitlementException {
+        requireNonNull(appId);
         if (!Ts43Constants.isValidAppId(appId)) {
             throw new IllegalArgumentException("getAuthToken: invalid app id " + appId);
         }
@@ -178,7 +223,13 @@ public class Ts43Authentication {
         String imei = null;
         TelephonyManager telephonyManager = mContext.getSystemService(TelephonyManager.class);
         if (telephonyManager != null) {
-            if (slotIndex < 0 || slotIndex >= telephonyManager.getActiveModemCount()) {
+            int modemCount = 0;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                modemCount = telephonyManager.getActiveModemCount();
+            } else {
+                modemCount = telephonyManager.getPhoneCount();
+            }
+            if (slotIndex < 0 || slotIndex >= modemCount) {
                 throw new IllegalArgumentException("getAuthToken: invalid slot index " + slotIndex);
             }
             imei = telephonyManager.getImei(slotIndex);
@@ -196,10 +247,16 @@ public class Ts43Authentication {
             builder.setAcceptContentType(acceptContentType);
         }
         ServiceEntitlementRequest request = builder.build();
-        CarrierConfig carrierConfig = CarrierConfig.builder()
-                .setServerUrl(mEntitlementServerAddress.toString())
-                .build();
-
+        if (carrierConfig == null) {
+            CarrierConfig.Builder ccBuilder = CarrierConfig.builder()
+                    .setServerUrl(mEntitlementServerAddress.toString());
+            carrierConfig = ccBuilder.build();
+        } else {
+            if (TextUtils.isEmpty(carrierConfig.serverUrl())) {
+                throw new IllegalArgumentException(
+                        "getAuthToken: CarrierConfig doesn't have serverUrl " + carrierConfig);
+            }
+        }
         if (mServiceEntitlement == null) {
             int subId = SubscriptionManager.DEFAULT_SUBSCRIPTION_ID;
             if (Build.VERSION.SDK_INT < 34) {
@@ -220,7 +277,7 @@ public class Ts43Authentication {
         String rawXml;
         try {
             response = mServiceEntitlement.getEntitlementStatusResponse(
-                    ImmutableList.of(appId), request);
+                    Collections.singletonList(appId), request);
             rawXml = response == null ? "" : response.body();
             Log.d(TAG, "getAuthToken: rawXml=" + rawXml);
         } catch (ServiceEntitlementException e) {
@@ -228,11 +285,13 @@ public class Ts43Authentication {
             throw e;
         }
 
-        ImmutableList<String> cookies = response == null ? ImmutableList.of() : response.cookies();
+        List<String> cookies = response == null ? Collections.emptyList() : response.cookies();
 
         Ts43XmlDoc ts43XmlDoc = new Ts43XmlDoc(rawXml);
-        String authToken = ts43XmlDoc.get(
-                ImmutableList.of(Ts43XmlDoc.CharacteristicType.TOKEN), Ts43XmlDoc.Parm.TOKEN);
+        String authToken =
+                ts43XmlDoc.get(
+                        Collections.singletonList(Ts43XmlDoc.CharacteristicType.TOKEN),
+                        Ts43XmlDoc.Parm.TOKEN);
         if (TextUtils.isEmpty(authToken)) {
             Log.w(TAG, "Failed to parse authentication token");
             throw new ServiceEntitlementException(
@@ -240,7 +299,7 @@ public class Ts43Authentication {
                     "Failed to parse authentication token");
         }
 
-        String validityString = nullToEmpty(ts43XmlDoc.get(ImmutableList.of(
+        String validityString = nullToEmpty(ts43XmlDoc.get(Collections.singletonList(
                 Ts43XmlDoc.CharacteristicType.TOKEN), Ts43XmlDoc.Parm.VALIDITY));
         long validity;
         try {
@@ -251,6 +310,7 @@ public class Ts43Authentication {
 
         return Ts43AuthToken.create(authToken, cookies, validity);
     }
+
 
     /**
      * Get the URL of OIDC (OpenID Connect) server as described in TS.43 Service Entitlement
