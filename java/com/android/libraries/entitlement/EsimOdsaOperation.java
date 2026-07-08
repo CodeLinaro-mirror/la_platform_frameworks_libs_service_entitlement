@@ -126,6 +126,18 @@ public abstract class EsimOdsaOperation {
      */
     public static final int OPERATION_TYPE_UPDATE_SUBSCRIPTION = 4;
 
+    /**
+     * To activate terminal ICCID, used by {@link #OPERATION_MANAGE_SUBSCRIPTION}.
+     * Added from TS.43 spec 10.
+     */
+    public static final int OPERATION_TYPE_ACTIVATE_TERMINAL_ICCID = 5;
+
+    /**
+     * To deactivate terminal ICCID, used by {@link #OPERATION_MANAGE_SUBSCRIPTION}.
+     * Added from TS.43 spec 10.
+     */
+    public static final int OPERATION_TYPE_DEACTIVATE_TERMINAL_ICCID = 6;
+
     /** To activate a service, used by {@link #OPERATION_MANAGE_SERVICE}. */
     public static final int OPERATION_TYPE_ACTIVATE_SERVICE = 10;
 
@@ -140,6 +152,8 @@ public abstract class EsimOdsaOperation {
             OPERATION_TYPE_CHANGE_SUBSCRIPTION,
             OPERATION_TYPE_TRANSFER_SUBSCRIPTION,
             OPERATION_TYPE_UPDATE_SUBSCRIPTION,
+            OPERATION_TYPE_ACTIVATE_TERMINAL_ICCID,
+            OPERATION_TYPE_DEACTIVATE_TERMINAL_ICCID,
             OPERATION_TYPE_ACTIVATE_SERVICE,
             OPERATION_TYPE_DEACTIVATE_SERVICE
     })
