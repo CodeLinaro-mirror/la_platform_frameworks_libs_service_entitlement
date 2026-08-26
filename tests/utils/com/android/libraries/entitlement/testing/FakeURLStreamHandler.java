@@ -130,7 +130,7 @@ public class FakeURLStreamHandler extends URLStreamHandler implements URLStreamH
         public String getHeaderField(String name) {
             switch (name) {
                 case LOCATION:
-                    return "Location: " + mResponse.responseLocation();
+                    return mResponse.responseLocation();
                 case CONTENT_TYPE:
                     return mResponse.contentType();
                 case RETRY_AFTER:
