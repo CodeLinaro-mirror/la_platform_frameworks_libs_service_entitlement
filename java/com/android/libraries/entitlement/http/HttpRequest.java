@@ -66,6 +66,11 @@ public abstract class HttpRequest {
     @Nullable
     public abstract UrlConnectionFactory urlConnectionFactory();
 
+    /**
+     * Creates a new Builder initialized with the properties of this HttpRequest.
+     */
+    public abstract Builder toBuilder();
+
     /** Builder of {@link HttpRequest}. */
     @AutoValue.Builder
     public abstract static class Builder {

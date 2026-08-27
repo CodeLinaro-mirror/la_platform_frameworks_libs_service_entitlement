@@ -20,6 +20,10 @@ import static com.android.libraries.entitlement.ServiceEntitlementException.ERRO
 import static com.android.libraries.entitlement.ServiceEntitlementException.ERROR_MALFORMED_HTTP_RESPONSE;
 import static com.android.libraries.entitlement.ServiceEntitlementException.ERROR_SERVER_NOT_CONNECTABLE;
 import static com.android.libraries.entitlement.http.HttpConstants.RequestMethod.POST;
+import static com.android.libraries.entitlement.http.HttpResponse.HTTP_STATUS_PERMANENT_REDIRECT;
+import static com.android.libraries.entitlement.http.HttpResponse.HTTP_STATUS_TEMPORARY_REDIRECT;
+import static com.android.libraries.entitlement.http.HttpResponse.HTTP_STATUS_PERMANENT_REDIRECT;
+import static com.android.libraries.entitlement.http.HttpResponse.HTTP_STATUS_TEMPORARY_REDIRECT;
 import static com.android.libraries.entitlement.utils.DebugUtils.logPii;
 import static com.android.libraries.entitlement.utils.StringUtils.nullToEmpty;
 
@@ -27,6 +31,8 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.concurrent.TimeUnit.SECONDS;
 
 import android.net.Network;
+import android.net.Uri;
+import android.net.Uri;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -53,6 +59,7 @@ import java.util.Map;
 /** Implement the HTTP request method according to TS.43 specification. */
 public class HttpClient {
     private static final String TAG = "ServiceEntitlement";
+    private static final int MAX_REDIRECT_DEPTH = 5;
 
     private boolean mSaveHistory;
     private ArrayList<String> mHistory;
@@ -64,6 +71,11 @@ public class HttpClient {
 
     @WorkerThread
     public HttpResponse request(HttpRequest request) throws ServiceEntitlementException {
+        return request(request, /* redirectDepth= */ 0);
+    }
+
+    private HttpResponse request(HttpRequest request, int redirectDepth)
+            throws ServiceEntitlementException {
         if (mSaveHistory) {
             mHistory.add(request.toString());
         }
@@ -82,7 +94,33 @@ public class HttpClient {
             }
             connection.connect(); // This is to trigger SocketTimeoutException early
             HttpResponse response = getHttpResponse(connection);
-            Log.d(TAG, "HttpClient.response : " + response.toShortDebugString());
+            if (response.responseCode() == HTTP_STATUS_TEMPORARY_REDIRECT
+                        || response.responseCode() == HTTP_STATUS_PERMANENT_REDIRECT) {
+                if (redirectDepth >= MAX_REDIRECT_DEPTH) {
+                    throw new ServiceEntitlementException(
+                            ERROR_HTTP_STATUS_NOT_SUCCESS,
+                            response.responseCode(),
+                            "Too many redirects");
+                }
+                String location = response.location();
+                if (TextUtils.isEmpty(location)) {
+                    throw new ServiceEntitlementException(
+                            ERROR_HTTP_STATUS_NOT_SUCCESS,
+                            response.responseCode(),
+                            "Redirect location is missing");
+                }
+                Log.d(TAG, "Received HTTP " + response.responseCode() + " redirect to " + location);
+                // Preserve the original request's query parameters when following the redirect.
+                String query = Uri.parse(request.url()).getEncodedQuery();
+                if (!TextUtils.isEmpty(query)) {
+                    location = location + (location.contains("?") ? "&" : "?") + query;
+                }
+                HttpRequest redirectRequest = request.toBuilder()
+                        .setUrl(location).build();
+                connection.disconnect();
+                return request(redirectRequest, redirectDepth + 1);
+            }
+            logPii("HttpClient.response : " + response.toShortDebugString());
             if (mSaveHistory) {
                 mHistory.add(response.toString());
             }
@@ -158,8 +196,11 @@ public class HttpClient {
         try {
             int responseCode = connection.getResponseCode();
             logPii("HttpClient.response headers: " + connection.getHeaderFields());
+            boolean isRedirect = responseCode == HTTP_STATUS_TEMPORARY_REDIRECT
+                    || responseCode == HTTP_STATUS_PERMANENT_REDIRECT;
             if (responseCode != HttpURLConnection.HTTP_OK
-                    && responseCode != HttpURLConnection.HTTP_MOVED_TEMP) {
+                    && responseCode != HttpURLConnection.HTTP_MOVED_TEMP
+                    && !isRedirect) {
                 throw new ServiceEntitlementException(
                         ERROR_HTTP_STATUS_NOT_SUCCESS,
                         responseCode,
@@ -176,13 +217,17 @@ public class HttpClient {
         }
         responseBuilder.setCookies(getCookies(connection));
         try {
+            int responseCode = connection.getResponseCode();
             // {@code CronetHttpURLConnection.getInputStream()} throws if the
             // caller tries to read the response body of a redirect when
             // redirects are disabled.
+            boolean isRedirect =
+                    responseCode == HTTP_STATUS_TEMPORARY_REDIRECT
+                            || responseCode == HTTP_STATUS_PERMANENT_REDIRECT;
             String responseBody =
-                    connection.getResponseCode() == HttpURLConnection.HTTP_MOVED_TEMP
-                            ? ""
-                            : readResponse(connection);
+                    (responseCode == HttpURLConnection.HTTP_MOVED_TEMP || isRedirect)
+                    ? ""
+                    : readResponse(connection);
             logPii("HttpClient.response body: " + responseBody);
             responseBuilder.setBody(responseBody);
         } catch (IOException e) {
