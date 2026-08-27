@@ -281,4 +281,210 @@ public class HttpClientTest {
 
         assertThat(history).isEmpty();
     }
+
+    @Test
+    public void request_http307Redirect_followsRedirect() throws Exception {
+        String redirectUrl = "https://redirect.url";
+        FakeResponse response307 =
+                FakeResponse.builder()
+                        .setResponseCode(307)
+                        .setResponseLocation(redirectUrl)
+                        .setResponseBody(new byte[0])
+                        .setContentType(CONTENT_TYPE_STRING_JSON)
+                        .build();
+        FakeResponse response200 =
+                FakeResponse.builder()
+                        .setResponseCode(HttpURLConnection.HTTP_OK)
+                        .setResponseLocation(null)
+                        .setResponseBody(TEST_RESPONSE_BODY.getBytes(UTF_8))
+                        .setContentType(CONTENT_TYPE_STRING_JSON)
+                        .build();
+        Map<String, FakeResponse> response =
+                ImmutableMap.of(TEST_URL, response307, redirectUrl, response200);
+        sFakeURLStreamHandler.stubResponse(response);
+        HttpRequest request =
+                HttpRequest.builder()
+                        .setUrl(TEST_URL)
+                        .setRequestMethod(RequestMethod.GET)
+                        .setTimeoutInSec(70)
+                        .build();
+
+        HttpResponse httpResponse = mHttpClient.request(request);
+
+        assertThat(sFakeURLStreamHandler.getConnections()).hasSize(2);
+        assertThat(httpResponse.responseCode()).isEqualTo(HttpURLConnection.HTTP_OK);
+        assertThat(httpResponse.body()).isEqualTo(TEST_RESPONSE_BODY);
+    }
+
+    @Test
+    public void request_http308Redirect_followsRedirect() throws Exception {
+        String redirectUrl = "https://redirect.url";
+        FakeResponse response308 =
+                FakeResponse.builder()
+                        .setResponseCode(308)
+                        .setResponseLocation(redirectUrl)
+                        .setResponseBody(new byte[0])
+                        .setContentType(CONTENT_TYPE_STRING_JSON)
+                        .build();
+        FakeResponse response200 =
+                FakeResponse.builder()
+                        .setResponseCode(HttpURLConnection.HTTP_OK)
+                        .setResponseLocation(null)
+                        .setResponseBody(TEST_RESPONSE_BODY.getBytes(UTF_8))
+                        .setContentType(CONTENT_TYPE_STRING_JSON)
+                        .build();
+        Map<String, FakeResponse> response =
+                ImmutableMap.of(TEST_URL, response308, redirectUrl, response200);
+        sFakeURLStreamHandler.stubResponse(response);
+        HttpRequest request =
+                HttpRequest.builder()
+                        .setUrl(TEST_URL)
+                        .setRequestMethod(RequestMethod.GET)
+                        .setTimeoutInSec(70)
+                        .build();
+
+        HttpResponse httpResponse = mHttpClient.request(request);
+
+        assertThat(sFakeURLStreamHandler.getConnections()).hasSize(2);
+        assertThat(httpResponse.responseCode()).isEqualTo(HttpURLConnection.HTTP_OK);
+        assertThat(httpResponse.body()).isEqualTo(TEST_RESPONSE_BODY);
+    }
+
+    @Test
+    public void request_http307Redirect_preservesUrlParameters() throws Exception {
+        String redirectUrl = "https://redirect.url";
+        FakeResponse response307 =
+                FakeResponse.builder()
+                        .setResponseCode(307)
+                        .setResponseLocation(redirectUrl)
+                        .setResponseBody(new byte[0])
+                        .setContentType(CONTENT_TYPE_STRING_JSON)
+                        .build();
+        FakeResponse response200 =
+                FakeResponse.builder()
+                        .setResponseCode(HttpURLConnection.HTTP_OK)
+                        .setResponseLocation(null)
+                        .setResponseBody(TEST_RESPONSE_BODY.getBytes(UTF_8))
+                        .setContentType(CONTENT_TYPE_STRING_JSON)
+                        .build();
+        String requestUrlWithParams = TEST_URL + "?param1=val1&param2=val2";
+        String expectedRedirectUrl = redirectUrl + "?param1=val1&param2=val2";
+        Map<String, FakeResponse> response =
+                ImmutableMap.of(
+                        requestUrlWithParams, response307, expectedRedirectUrl, response200);
+        sFakeURLStreamHandler.stubResponse(response);
+        HttpRequest request =
+                HttpRequest.builder()
+                        .setUrl(requestUrlWithParams)
+                        .setRequestMethod(RequestMethod.GET)
+                        .setTimeoutInSec(70)
+                        .build();
+
+        HttpResponse httpResponse = mHttpClient.request(request);
+
+        assertThat(sFakeURLStreamHandler.getConnections()).hasSize(2);
+        assertThat(sFakeURLStreamHandler.getConnections().get(1).getURL().toString())
+                .isEqualTo(expectedRedirectUrl);
+        assertThat(httpResponse.responseCode()).isEqualTo(HttpURLConnection.HTTP_OK);
+        assertThat(httpResponse.body()).isEqualTo(TEST_RESPONSE_BODY);
+    }
+
+    @Test
+    public void request_http307Redirect_exceedsMaxRedirectDepth_throwsException() {
+        FakeResponse response307 =
+                FakeResponse.builder()
+                        .setResponseCode(307)
+                        .setResponseLocation(TEST_URL)
+                        .setResponseBody(new byte[0])
+                        .setContentType(CONTENT_TYPE_STRING_JSON)
+                        .build();
+        Map<String, FakeResponse> response = ImmutableMap.of(TEST_URL, response307);
+        sFakeURLStreamHandler.stubResponse(response);
+        HttpRequest request =
+                HttpRequest.builder()
+                        .setUrl(TEST_URL)
+                        .setRequestMethod(RequestMethod.GET)
+                        .setTimeoutInSec(70)
+                        .build();
+
+        ServiceEntitlementException exception =
+                expectThrows(ServiceEntitlementException.class, () -> mHttpClient.request(request));
+
+        assertThat(exception.getErrorCode()).isEqualTo(
+                ServiceEntitlementException.ERROR_HTTP_STATUS_NOT_SUCCESS);
+        assertThat(exception).hasMessageThat().contains("Too many redirects");
+        assertThat(sFakeURLStreamHandler.getConnections()).hasSize(6);
+    }
+
+    @Test
+    public void request_http307Redirect_post_retainsPostDataAcrossRedirects() throws Exception {
+        String redirectUrl = "https://redirect.url";
+        String postData = "{\"key\":\"value\"}";
+        FakeResponse response307 =
+                FakeResponse.builder()
+                        .setResponseCode(307)
+                        .setResponseLocation(redirectUrl)
+                        .setResponseBody(new byte[0])
+                        .setContentType(CONTENT_TYPE_STRING_JSON)
+                        .build();
+        FakeResponse response200 =
+                FakeResponse.builder()
+                        .setResponseCode(HttpURLConnection.HTTP_OK)
+                        .setResponseLocation(null)
+                        .setResponseBody(TEST_RESPONSE_BODY.getBytes(UTF_8))
+                        .setContentType(CONTENT_TYPE_STRING_JSON)
+                        .build();
+        Map<String, FakeResponse> response =
+                ImmutableMap.of(TEST_URL, response307, redirectUrl, response200);
+        sFakeURLStreamHandler.stubResponse(response);
+        HttpRequest request =
+                HttpRequest.builder()
+                        .setUrl(TEST_URL)
+                        .setRequestMethod(RequestMethod.POST)
+                        .setPostData(new JSONObject(postData))
+                        .setTimeoutInSec(70)
+                        .build();
+
+        HttpResponse httpResponse = mHttpClient.request(request);
+
+        assertThat(sFakeURLStreamHandler.getConnections()).hasSize(2);
+        assertThat(sFakeURLStreamHandler.getConnections().get(0).getRequestMethod())
+                .isEqualTo(RequestMethod.POST);
+        assertThat(sFakeURLStreamHandler.getConnections().get(0).getBytesWrittenToOutputStream())
+                .isEqualTo(postData.getBytes(UTF_8));
+        assertThat(sFakeURLStreamHandler.getConnections().get(1).getRequestMethod())
+                .isEqualTo(RequestMethod.POST);
+        assertThat(sFakeURLStreamHandler.getConnections().get(1).getBytesWrittenToOutputStream())
+                .isEqualTo(postData.getBytes(UTF_8));
+        assertThat(httpResponse.responseCode()).isEqualTo(HttpURLConnection.HTTP_OK);
+        assertThat(httpResponse.body()).isEqualTo(TEST_RESPONSE_BODY);
+    }
+
+    @Test
+    public void request_http307Redirect_missingLocation_throwsException() {
+        FakeResponse response307 =
+                FakeResponse.builder()
+                        .setResponseCode(307)
+                        .setResponseLocation(null)
+                        .setResponseBody(new byte[0])
+                        .setContentType(CONTENT_TYPE_STRING_JSON)
+                        .build();
+        Map<String, FakeResponse> response = ImmutableMap.of(TEST_URL, response307);
+        sFakeURLStreamHandler.stubResponse(response);
+        HttpRequest request =
+                HttpRequest.builder()
+                        .setUrl(TEST_URL)
+                        .setRequestMethod(RequestMethod.GET)
+                        .setTimeoutInSec(70)
+                        .build();
+
+        ServiceEntitlementException exception =
+                expectThrows(ServiceEntitlementException.class, () -> mHttpClient.request(request));
+
+        assertThat(exception.getErrorCode()).isEqualTo(
+                ServiceEntitlementException.ERROR_HTTP_STATUS_NOT_SUCCESS);
+        assertThat(exception.getHttpStatus()).isEqualTo(307);
+        assertThat(exception).hasMessageThat().contains("Redirect location is missing");
+        assertThat(sFakeURLStreamHandler.getConnections()).hasSize(1);
+    }
 }

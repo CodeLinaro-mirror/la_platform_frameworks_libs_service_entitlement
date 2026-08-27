@@ -29,6 +29,14 @@ import java.util.List;
  */
 @AutoValue
 public abstract class HttpResponse {
+
+    /**
+     * HTTP status codes not present in {@link HttpURLConnection}.
+     */
+    public static final int HTTP_STATUS_TEMPORARY_REDIRECT = 307;
+    public static final int HTTP_STATUS_PERMANENT_REDIRECT = 308;
+    public static final int HTTP_STATUS_NETWORK_AUTHENTICATION_REQUIRED = 511;
+
     /**
      * Content type of the response.
      */
