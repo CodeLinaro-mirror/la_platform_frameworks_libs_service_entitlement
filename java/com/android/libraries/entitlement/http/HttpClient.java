@@ -22,8 +22,6 @@ import static com.android.libraries.entitlement.ServiceEntitlementException.ERRO
 import static com.android.libraries.entitlement.http.HttpConstants.RequestMethod.POST;
 import static com.android.libraries.entitlement.http.HttpResponse.HTTP_STATUS_PERMANENT_REDIRECT;
 import static com.android.libraries.entitlement.http.HttpResponse.HTTP_STATUS_TEMPORARY_REDIRECT;
-import static com.android.libraries.entitlement.http.HttpResponse.HTTP_STATUS_PERMANENT_REDIRECT;
-import static com.android.libraries.entitlement.http.HttpResponse.HTTP_STATUS_TEMPORARY_REDIRECT;
 import static com.android.libraries.entitlement.utils.DebugUtils.logPii;
 import static com.android.libraries.entitlement.utils.StringUtils.nullToEmpty;
 
@@ -31,7 +29,6 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.concurrent.TimeUnit.SECONDS;
 
 import android.net.Network;
-import android.net.Uri;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.util.Log;
